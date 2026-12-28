@@ -1,0 +1,71 @@
+<h1>Tableau de bord</h1>
+
+@let e = etat();
+@if (e.statut === 'chargement') {
+  <p class="chargement" aria-live="polite">Chargement des chiffres clés…</p>
+} @else if (e.statut === 'erreur') {
+  <app-etat-erreur [erreur]="e.erreur" (reessayer)="reessayer()" />
+} @else {
+  @let d = e.data;
+  <form class="filtres" (submit)="$event.preventDefault()">
+    <div class="champ">
+      <label for="annee">Année</label>
+      <select id="annee" #sel [value]="d.resume.annee" (change)="changerAnnee(sel.value)">
+        @for (a of d.resume.anneesDisponibles; track a) {
+          <option [value]="a" [selected]="a === d.resume.annee">{{ a }}</option>
+        }
+      </select>
+    </div>
+  </form>
+
+  <section aria-labelledby="titre-cartes" class="grille-cartes">
+    <h2 id="titre-cartes" class="sr-only">Chiffres clés {{ d.resume.annee }}</h2>
+    @for (k of cartes(d); track k.code) {
+      <app-kpi-card [kpi]="k" (open)="ouvrirIndicateur($event, d.resume.annee)" />
+    }
+  </section>
+  <p class="note">
+    {{ d.resume.collectivites.communes }} communes (dont
+    {{ d.resume.collectivites.communesUrbaines }} urbaines) et
+    {{ d.resume.collectivites.conseilsRegionaux }} conseils régionaux, répartis en
+    {{ d.resume.collectivites.regions }} régions et {{ d.resume.collectivites.cercles }} cercles.
+  </p>
+
+  <section aria-labelledby="titre-regions">
+    <h2 id="titre-regions">Tenue des sessions par région · {{ d.resume.annee }}</h2>
+    @if (d.regions.length === 0) {
+      <p class="vide">Aucune donnée pour cette année.</p>
+    } @else {
+      <app-sessions-chart [valeurs]="d.regions" [titre]="titreGraphique(d.regions)" />
+      <div class="tableau-conteneur">
+        <table>
+          <caption>
+            Taux de tenue des sessions ordinaires par région, du meilleur au moins bon. Source :
+            base OISE.
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Région</th>
+              <th scope="col" class="num">Taux</th>
+              <th scope="col">Appréciation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of d.regions; track r.territoireCode) {
+              <tr>
+                <th scope="row">{{ r.territoire }}</th>
+                <td class="num">{{ r.valeur | valeurIndicateur: 'TAUX' }}</td>
+                <td><app-appreciation-badge [appreciation]="r.appreciation" /></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <p>
+      <a routerLink="/indicateurs/TX_SESSIONS" [queryParams]="{ annee: d.resume.annee }">
+        Explorer cet indicateur par cercle et par commune
+      </a>
+    </p>
+  </section>
+}

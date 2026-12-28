@@ -1,0 +1,29 @@
+<a class="saut" href="#contenu">Aller au contenu</a>
+
+<header class="entete">
+  <a class="logo" routerLink="/tableau-de-bord">ObsOISE</a>
+  <nav aria-label="Navigation principale">
+    <ul>
+      @for (lien of liens; track lien.chemin) {
+        <li>
+          <a [routerLink]="lien.chemin" routerLinkActive="actif" ariaCurrentWhenActive="page">
+            {{ lien.libelle }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+  @if (chargement.actif()) {
+    <div class="barre-chargement" role="progressbar" aria-label="Chargement en cours"></div>
+  }
+</header>
+
+<main id="contenu" tabindex="-1">
+  <router-outlet />
+</main>
+
+<footer class="pied">
+  Observatoire public de la base OISE · DGCT · données en lecture seule, sans connexion.
+</footer>
+
+<app-notifications />

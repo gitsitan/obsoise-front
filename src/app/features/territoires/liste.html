@@ -1,0 +1,84 @@
+<h1>Territoires</h1>
+
+<form class="filtres" [formGroup]="filtres" (ngSubmit)="appliquer()" role="search">
+  <div class="champ">
+    <label for="q">Nom ou code</label>
+    <input id="q" type="search" formControlName="q" autocomplete="off" />
+    @let q = filtres.controls.q;
+    @if (q.touched && q.invalid) {
+      <p class="erreur" role="alert">60 caractères au maximum.</p>
+    }
+  </div>
+  <div class="champ">
+    <label for="region">Région</label>
+    <select id="region" formControlName="region" (change)="changerRegion()">
+      <option value="">Toutes les régions</option>
+      @for (r of regions(); track r.code) {
+        <option [value]="r.code">{{ r.nom }}</option>
+      }
+    </select>
+  </div>
+  <div class="champ">
+    <label for="cercle">Cercle</label>
+    <select id="cercle" formControlName="cercle" [attr.disabled]="cercles().length ? null : ''">
+      <option value="">Tous les cercles</option>
+      @for (c of cercles(); track c.code) {
+        <option [value]="c.code">{{ c.nom }}</option>
+      }
+    </select>
+  </div>
+  <button type="submit" class="bouton" [disabled]="filtres.invalid">Rechercher</button>
+</form>
+
+@let e = etat();
+@if (e.statut === 'chargement') {
+  <p class="chargement" aria-live="polite">Chargement des collectivités…</p>
+} @else if (e.statut === 'erreur') {
+  <app-etat-erreur [erreur]="e.erreur" (reessayer)="reessayer()" />
+} @else if (e.data.content.length === 0) {
+  <p class="vide">Aucune collectivité ne correspond à ces filtres.</p>
+} @else {
+  <p aria-live="polite">{{ e.data.totalElements }} collectivité(s)</p>
+  <div class="tableau-conteneur">
+    <table>
+      <caption class="sr-only">
+        Collectivités territoriales
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Collectivité</th>
+          <th scope="col">Code</th>
+          <th scope="col">Type</th>
+          <th scope="col">Région</th>
+          <th scope="col">Cercle</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of e.data.content; track c.id) {
+          <tr>
+            <th scope="row">
+              <a [routerLink]="['/territoires', c.id]">{{ c.nom }}</a>
+            </th>
+            <td>{{ c.code }}</td>
+            <td>
+              {{
+                c.type === 'CONSEIL_REGIONAL'
+                  ? 'Conseil régional'
+                  : c.type === 'COMMUNE_URBAINE'
+                    ? 'Commune urbaine'
+                    : 'Commune rurale'
+              }}
+            </td>
+            <td>{{ c.region }}</td>
+            <td>{{ c.cercle ?? '—' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pagination
+    [page]="pageCourante()"
+    [totalPages]="e.data.totalPages"
+    (changer)="appliquer($event)"
+  />
+}

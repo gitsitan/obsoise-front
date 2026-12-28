@@ -1,0 +1,204 @@
+@let e = etat();
+@if (e.statut === 'chargement') {
+  <p class="chargement" aria-live="polite">Chargement de la fiche…</p>
+} @else if (e.statut === 'erreur') {
+  <app-etat-erreur [erreur]="e.erreur" (reessayer)="reessayer()" />
+} @else {
+  @let f = e.data.fiche;
+  <p><a routerLink="/territoires">← Retour aux territoires</a></p>
+  <h1>{{ f.nom }}</h1>
+  <p class="note">
+    Code {{ f.code }} ·
+    {{
+      f.type === 'CONSEIL_REGIONAL'
+        ? 'Conseil régional'
+        : f.type === 'COMMUNE_URBAINE'
+          ? 'Commune urbaine'
+          : 'Commune rurale'
+    }}
+    · Région {{ f.region }}
+    @if (f.cercle) {
+      · Cercle {{ f.cercle }}
+    }
+    @if (f.arrondissement) {
+      · Arrondissement {{ f.arrondissement }}
+    }
+  </p>
+
+  @if (f.election) {
+    <p>
+      Élection : {{ f.election.sieges ?? 'n/d' }} sièges,
+      {{ f.election.inscrits ?? 'n/d' }} inscrits
+      @if (f.election.dateMiseEnPlace) {
+        (conseil installé le {{ f.election.dateMiseEnPlace | date: 'dd/MM/yyyy' }})
+      }
+    </p>
+  }
+
+  <section aria-labelledby="titre-indicateurs">
+    <h2 id="titre-indicateurs">Indicateurs</h2>
+    @if (f.indicateurs.length === 0) {
+      <p class="vide">Aucun indicateur calculé pour cette collectivité.</p>
+    } @else {
+      @let annee = f.indicateurs[0].annee;
+      <form class="filtres" (submit)="$event.preventDefault()">
+        <div class="champ">
+          <label for="annee">Année</label>
+          <input
+            id="annee"
+            #an
+            type="number"
+            min="2000"
+            max="2100"
+            [value]="annee"
+            (change)="changerAnnee(an.value)"
+          />
+        </div>
+      </form>
+      <div class="tableau-conteneur">
+        <table>
+          <caption>
+            Indicateurs de
+            {{
+              f.nom
+            }}
+            en
+            {{
+              annee
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Indicateur</th>
+              <th scope="col" class="num">Valeur</th>
+              <th scope="col">Appréciation</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of f.indicateurs; track v.code) {
+              @let def = definition(e.data.catalogue, v.code);
+              <tr>
+                <th scope="row">
+                  <a [routerLink]="['/indicateurs', v.code]" [queryParams]="{ annee: v.annee }">
+                    {{ def?.libelle ?? v.code }}
+                  </a>
+                </th>
+                <td class="num">{{ v.valeur | valeurIndicateur: def?.unite }}</td>
+                <td>
+                  @if (def) {
+                    <app-appreciation-badge
+                      [appreciation]="
+                        v.valeur | appreciation: def.seuil.bon : def.seuil.moyen : def.sens
+                      "
+                    />
+                  } @else {
+                    <app-appreciation-badge [appreciation]="v.appreciation" />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="titre-sessions">
+    <h2 id="titre-sessions">Sessions du conseil</h2>
+    @if (f.sessions.length === 0) {
+      <p class="vide">Aucune session saisie dans OISE.</p>
+    } @else {
+      <div class="tableau-conteneur">
+        <table>
+          <caption class="sr-only">
+            Sessions saisies par année
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Année</th>
+              <th scope="col" class="num">Ordinaires</th>
+              <th scope="col" class="num">Extraordinaires</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of f.sessions; track s.annee) {
+              <tr>
+                <th scope="row">{{ s.annee }}</th>
+                <td class="num">{{ s.ordinaires }}</td>
+                <td class="num">{{ s.extraordinaires }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="titre-budgets">
+    <h2 id="titre-budgets">Budgets</h2>
+    @if (f.budgets.length === 0) {
+      <p class="vide">Aucun budget saisi dans OISE.</p>
+    } @else {
+      <div class="tableau-conteneur">
+        <table>
+          <caption class="sr-only">
+            Budgets saisis
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Type</th>
+              <th scope="col">Année</th>
+              <th scope="col">Adoption</th>
+              <th scope="col" class="num">Dépenses</th>
+              <th scope="col" class="num">Recettes</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (b of f.budgets; track b.id) {
+              <tr>
+                <th scope="row">{{ b.type }}</th>
+                <td>{{ b.annee ?? 'n/d' }}</td>
+                <td>{{ b.dateAdoption ? (b.dateAdoption | date: 'dd/MM/yyyy') : 'n/d' }}</td>
+                <td class="num">{{ b.totalDepenses | number: '1.0-0' }}</td>
+                <td class="num">{{ b.totalRecettes | number: '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+
+  <section aria-labelledby="titre-pdesc">
+    <h2 id="titre-pdesc">PDESC</h2>
+    @if (f.pdesc.length === 0) {
+      <p class="vide">Aucun PDESC saisi dans OISE.</p>
+    } @else {
+      <div class="tableau-conteneur">
+        <table>
+          <caption class="sr-only">
+            Plans de développement économique, social et culturel
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Période</th>
+              <th scope="col">Adoption</th>
+              <th scope="col" class="num">Actions</th>
+              <th scope="col" class="num">Coût total</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (p of f.pdesc; track p.id) {
+              <tr>
+                <th scope="row">{{ p.anneeDebut }}–{{ p.anneeFin }}</th>
+                <td>{{ p.dateAdoption ? (p.dateAdoption | date: 'dd/MM/yyyy') : 'n/d' }}</td>
+                <td class="num">{{ p.actions }}</td>
+                <td class="num">{{ p.coutTotal | number: '1.0-0' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}

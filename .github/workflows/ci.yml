@@ -1,0 +1,26 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  front:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check # lint / format
+      - run: npm run test:ci # tests front
+      - run: npm run build:prod # compiler
+      - run: npm audit --omit=dev --audit-level=high # analyser les dépendances
+
+  images:
+    needs: front
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t obsoise-front .

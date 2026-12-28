@@ -1,0 +1,36 @@
+# PostgreSQL (base OISE) + API NestJS fournie + Angular (Nginx).
+# 1. cp .env.example .env et renseigner DB_PASSWORD
+# 2. docker compose up -d db, puis restaurer la sauvegarde OISE (voir obsoise-api/README.md)
+# 3. docker compose up -d --build
+# Les dossiers obsoise-api/ (fourni) et obsoise-front/ (ce projet) sont supposés voisins.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: oise_db
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?renseigner DB_PASSWORD dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d oise_db']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+  api:
+    build: ../obsoise-api # API NestJS fournie
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: oise_db
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      CORS_ORIGIN: http://localhost # le front Angular
+    depends_on:
+      db:
+        condition: service_healthy
+  front:
+    build: . # Angular + Nginx
+    ports: ['80:80']
+    depends_on: [api]
+volumes:
+  pgdata:

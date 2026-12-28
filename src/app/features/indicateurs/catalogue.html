@@ -1,0 +1,38 @@
+<h1>Indicateurs</h1>
+<p>Chaque indicateur est calculé à la demande par l'API à partir des formulaires OISE.</p>
+
+@let e = etat();
+@if (e.statut === 'chargement') {
+  <p class="chargement" aria-live="polite">Chargement du catalogue…</p>
+} @else if (e.statut === 'erreur') {
+  <app-etat-erreur [erreur]="e.erreur" (reessayer)="reessayer()" />
+} @else if (e.data.length === 0) {
+  <p class="vide">Aucun indicateur disponible.</p>
+} @else {
+  <div class="grille-cartes">
+    @for (d of e.data; track d.code) {
+      <article class="carte">
+        <h2>
+          <a [routerLink]="['/indicateurs', d.code]">{{ d.libelle }}</a>
+        </h2>
+        <p>{{ d.description }}</p>
+        <dl>
+          <dt>Formule</dt>
+          <dd>{{ d.formule }}</dd>
+          <dt>Seuils</dt>
+          <dd>
+            @if (d.sens === 'HAUT') {
+              Bon ≥ {{ d.seuil.bon | valeurIndicateur: d.unite }} · Moyen ≥
+              {{ d.seuil.moyen | valeurIndicateur: d.unite }}
+            } @else {
+              Bon ≤ {{ d.seuil.bon | valeurIndicateur: d.unite }} · Moyen ≤
+              {{ d.seuil.moyen | valeurIndicateur: d.unite }}
+            }
+          </dd>
+          <dt>Sources OISE</dt>
+          <dd>{{ d.sources.join(' · ') }}</dd>
+        </dl>
+      </article>
+    }
+  </div>
+}

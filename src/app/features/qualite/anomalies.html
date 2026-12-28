@@ -1,0 +1,78 @@
+<h1>Qualité des données</h1>
+<p>
+  Fiches OISE incohérentes (dates hors plage, PV avant la session, présents supérieurs aux sièges…).
+  L'observatoire ne corrige rien : signalez-les aux collectivités, la correction se fait dans OISE.
+</p>
+
+<form class="filtres" (submit)="$event.preventDefault()" role="search">
+  <div class="champ">
+    <label for="type">Type d'anomalie</label>
+    <select id="type" #t [value]="type() ?? ''" (change)="filtrer(t.value, r.value)">
+      <option value="">Tous les types</option>
+      @for (x of types; track x.code) {
+        <option [value]="x.code" [selected]="x.code === type()">{{ x.libelle }}</option>
+      }
+    </select>
+  </div>
+  <div class="champ">
+    <label for="region">Région</label>
+    <select id="region" #r [value]="region() ?? ''" (change)="filtrer(t.value, r.value)">
+      <option value="">Toutes les régions</option>
+      @for (x of regions(); track x.code) {
+        <option [value]="x.code" [selected]="x.code === region()">{{ x.nom }}</option>
+      }
+    </select>
+  </div>
+</form>
+
+@let e = etat();
+@if (e.statut === 'chargement') {
+  <p class="chargement" aria-live="polite">Chargement des anomalies…</p>
+} @else if (e.statut === 'erreur') {
+  <app-etat-erreur [erreur]="e.erreur" (reessayer)="reessayer()" />
+} @else if (e.data.content.length === 0) {
+  <p class="vide">Aucune fiche incohérente pour ces filtres.</p>
+} @else {
+  <ul class="resume-types">
+    @for (p of e.data.parType; track p.type) {
+      <li>
+        {{ libelleType(p.type) }} : <strong>{{ p.nombre }}</strong>
+      </li>
+    }
+  </ul>
+  <p aria-live="polite">{{ e.data.totalElements }} fiche(s) à vérifier</p>
+  <div class="tableau-conteneur">
+    <table>
+      <caption class="sr-only">
+        Fiches OISE incohérentes
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Collectivité</th>
+          <th scope="col">Région</th>
+          <th scope="col">Anomalie</th>
+          <th scope="col">Formulaire</th>
+          <th scope="col">Détail</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of e.data.content; track a.type + a.ficheId) {
+          <tr>
+            <th scope="row">
+              <a [routerLink]="['/territoires', a.collectiviteId]">{{ a.collectivite }}</a>
+            </th>
+            <td>{{ a.region }}</td>
+            <td>{{ libelleType(a.type) }}</td>
+            <td>{{ a.formulaire }} (fiche {{ a.ficheId }})</td>
+            <td>{{ a.detail }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <app-pagination
+    [page]="pageCourante()"
+    [totalPages]="e.data.totalPages"
+    (changer)="filtrer(type() ?? '', region() ?? '', $event)"
+  />
+}

@@ -1,0 +1,147 @@
+@let e = etat();
+<p><a routerLink="/indicateurs">← Catalogue des indicateurs</a></p>
+
+@if (e.statut === 'chargement') {
+  <h1>Indicateur {{ code() }}</h1>
+  <p class="chargement" aria-live="polite">Chargement des valeurs…</p>
+} @else if (e.statut === 'erreur') {
+  <h1>Indicateur {{ code() }}</h1>
+  <app-etat-erreur [erreur]="e.erreur" (reessayer)="reessayer()" />
+} @else if (!e.data.def) {
+  <h1>Indicateur inconnu</h1>
+  <p class="vide">Aucun indicateur ne porte le code « {{ code() }} ».</p>
+} @else {
+  @let def = e.data.def;
+  <h1>{{ def.libelle }}</h1>
+  <p>{{ def.description }}</p>
+  <p class="note">
+    Formule : {{ def.formule }}. Seuils (lus dans l'API) :
+    @if (def.sens === 'HAUT') {
+      bon ≥ {{ def.seuil.bon | valeurIndicateur: def.unite }}, moyen ≥
+      {{ def.seuil.moyen | valeurIndicateur: def.unite }}.
+    } @else {
+      bon ≤ {{ def.seuil.bon | valeurIndicateur: def.unite }}, moyen ≤
+      {{ def.seuil.moyen | valeurIndicateur: def.unite }}.
+    }
+  </p>
+
+  <form [formGroup]="filtres" (ngSubmit)="appliquer()" class="filtres" role="search">
+    @let annee = filtres.controls.annee;
+    <div class="champ">
+      <label for="annee">Année *</label>
+      <input
+        id="annee"
+        type="number"
+        formControlName="annee"
+        [attr.aria-invalid]="annee.touched && annee.invalid"
+        aria-describedby="erreur-annee"
+      />
+      @if (annee.touched && annee.invalid) {
+        <p id="erreur-annee" class="erreur" role="alert">
+          Année entre {{ anneeMin }} et {{ anneeMax }}.
+        </p>
+      }
+    </div>
+    <div class="champ">
+      <label for="niveau">Niveau *</label>
+      <select id="niveau" formControlName="niveau">
+        @for (n of niveaux; track n.code) {
+          <option [value]="n.code">{{ n.libelle }}</option>
+        }
+      </select>
+    </div>
+    <div class="champ">
+      <label for="region">Région</label>
+      <select id="region" formControlName="region">
+        <option value="">Toutes</option>
+        @for (r of regions(); track r.code) {
+          <option [value]="r.code">{{ r.nom }}</option>
+        }
+      </select>
+    </div>
+    <div class="champ">
+      <label for="indicateur">Indicateur *</label>
+      <select id="indicateur" formControlName="indicateur">
+        @for (d of e.data.catalogue; track d.code) {
+          <option [value]="d.code">{{ d.libelle }}</option>
+        }
+      </select>
+    </div>
+    <div class="champ">
+      <label for="recherche">Territoire</label>
+      <input id="recherche" type="search" formControlName="recherche" autocomplete="off" />
+      @let rech = filtres.controls.recherche;
+      @if (rech.touched && rech.invalid) {
+        <p class="erreur" role="alert">60 caractères au maximum.</p>
+      }
+    </div>
+    <button type="submit" class="bouton" [disabled]="filtres.invalid">Afficher</button>
+  </form>
+
+  @if (store.valeurs().length === 0) {
+    <p class="vide">Aucune donnée pour ces filtres.</p>
+  } @else if (totalFiltres() === 0) {
+    <p class="vide">Aucun territoire ne correspond à « {{ recherche() }} ».</p>
+  } @else {
+    <section aria-labelledby="titre-graphique">
+      <h2 id="titre-graphique">Graphique · {{ anneeAffichee() }}</h2>
+      <app-indicateur-chart
+        [valeurs]="lignes()"
+        [libelle]="def.libelle"
+        [unite]="def.unite"
+        [titre]="titreGraphique(def)"
+      />
+    </section>
+
+    <section aria-labelledby="titre-tableau">
+      <h2 id="titre-tableau">Tableau par territoire</h2>
+      <p aria-live="polite">{{ totalFiltres() }} territoire(s)</p>
+      <div class="tableau-conteneur">
+        <table>
+          <caption class="sr-only">
+            {{
+              def.libelle
+            }}
+            par territoire en
+            {{
+              anneeAffichee()
+            }}, du meilleur au moins bon
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Territoire</th>
+              <th scope="col">Rattachement</th>
+              <th scope="col" class="num">Valeur</th>
+              <th scope="col">Appréciation</th>
+              <th scope="col" class="num">Numérateur</th>
+              <th scope="col" class="num">Dénominateur</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (v of lignes(); track v.territoireCode) {
+              <tr>
+                <th scope="row">{{ v.territoire }}</th>
+                <td>{{ v.parent ?? '—' }}</td>
+                <td class="num">{{ v.valeur | valeurIndicateur: def.unite }}</td>
+                <td>
+                  <app-appreciation-badge
+                    [appreciation]="
+                      v.valeur | appreciation: def.seuil.bon : def.seuil.moyen : def.sens
+                    "
+                  />
+                </td>
+                <td class="num">{{ v.numerateur }}</td>
+                <td class="num">{{ v.denominateur }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination
+        [page]="pageCourante()"
+        [totalPages]="totalPages()"
+        (changer)="appliquer($event)"
+      />
+    </section>
+  }
+}
