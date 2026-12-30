@@ -11,7 +11,7 @@
 } @else {
   <div class="grille-cartes">
     @for (d of e.data; track d.code) {
-      <article class="carte">
+      <article class="carte carte-lien">
         <h2>
           <a [routerLink]="['/indicateurs', d.code]">{{ d.libelle }}</a>
         </h2>

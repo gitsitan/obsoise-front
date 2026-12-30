@@ -162,6 +162,19 @@ main {
   gap: 1rem;
   margin: 1rem 0;
 }
+/* Carte entièrement cliquable : le lien du titre s'étend à toute la carte. */
+.carte-lien {
+  position: relative;
+  cursor: pointer;
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  &:hover {
+    border-color: var(--lien, #1d4ed8);
+  }
+}
 .carte {
   background: var(--carte);
   border: 1px solid var(--bord);
