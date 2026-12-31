@@ -23,7 +23,7 @@ Le composant est exporté par défaut. Ajoutez temporairement une route dans
 {
   path: 'exercice',
   title: 'Exercice Atelier 1 · ObsOISE',
-  loadComponent: () => import('./features/exercice/exercice-3-tableau-de-bord'),
+  loadComponent: () => import('./features/exercice/atelier1/exercice-3-tableau-de-bord'),
 },
 ```
 
